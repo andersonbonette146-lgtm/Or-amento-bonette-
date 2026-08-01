@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1b4332">
+    <title>Bonette Orçamentos</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="css/style.css">
+    <!-- FontAwesome para Ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- jsPDF e html2canvas para geração de PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+
+    <!-- Header Principal -->
+    <header class="app-header">
+        <div class="logo-area">
+            <i class="fa-solid fa-paint-roller brand-icon"></i>
+            <h1>Bonette Orçamentos</h1>
+        </div>
+        <div id="company-summary" class="company-tag">Pintura Residencial</div>
+    </header>
+
+    <!-- Navegação / Menu do Painel -->
+    <nav class="nav-bar">
+        <button class="nav-btn active" onclick="switchTab('dashboard')"><i class="fa-solid fa-house"></i><span>Início</span></button>
+        <button class="nav-btn" onclick="switchTab('novo-orcamento')"><i class="fa-solid fa-file-circle-plus"></i><span>Novo</span></button>
+        <button class="nav-btn" onclick="switchTab('clientes')"><i class="fa-solid fa-users"></i><span>Clientes</span></button>
+        <button class="nav-btn" onclick="switchTab('orcamentos')"><i class="fa-solid fa-file-lines"></i><span>Lista</span></button>
+        <button class="nav-btn" onclick="switchTab('agenda')"><i class="fa-solid fa-calendar-days"></i><span>Agenda</span></button>
+        <button class="nav-btn" onclick="switchTab('relatorios')"><i class="fa-solid fa-chart-pie"></i><span>Relatórios</span></button>
+        <button class="nav-btn" onclick="switchTab('configuracoes')"><i class="fa-solid fa-gear"></i><span>Ajustes</span></button>
+    </nav>
+
+    <!-- Conteúdo Principal Dinâmico -->
+    <main class="container">
+
+        <!-- 1. DASHBOARD -->
+        <section id="tab-dashboard" class="tab-content active">
+            <h2>Painel Principal</h2>
+            <div class="dashboard-grid">
+                <button class="dash-card primary" onclick="switchTab('novo-orcamento')">
+                    <i class="fa-solid fa-calculator"></i>
+                    <span>Novo Orçamento</span>
+                </button>
+                <button class="dash-card" onclick="switchTab('clientes')">
+                    <i class="fa-solid fa-address-book"></i>
+                    <span>Clientes</span>
+                </button>
+                <button class="dash-card" onclick="switchTab('orcamentos')">
+                    <i class="fa-solid fa-folder-open"></i>
+                    <span>Orçamentos</span>
+                </button>
+                <button class="dash-card" onclick="switchTab('agenda')">
+                    <i class="fa-solid fa-calendar-check"></i>
+                    <span>Agenda</span>
+                </button>
+                <button class="dash-card" onclick="switchTab('relatorios')">
+                    <i class="fa-solid fa-chart-line"></i>
+                    <span>Relatórios</span>
+                </button>
+                <button class="dash-card" onclick="switchTab('configuracoes')">
+                    <i class="fa-solid fa-sliders"></i>
+                    <span>Configurações</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 2. NOVO ORÇAMENTO -->
+        <section id="tab-novo-orcamento" class="tab-content">
+            <form id="form-orcamento" onsubmit="salvarOrcamento(event)">
+                <div class="form-header">
+                    <h2>Novo Orçamento <span id="orc-numero">#001</span></h2>
+                </div>
+
+                <div class="card-section">
+                    <h3>Dados Iniciais</h3>
+                    <div class="form-group">
+                        <label>Cliente*</label>
+                        <select id="orc-cliente" required onchange="carregarEnderecoCliente(this.value)">
+                            <option value="">Selecione um cliente...</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Data</label>
+                            <input type="date" id="orc-data" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Validade (Dias)</label>
+                            <input type="number" id="orc-validade" value="15" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Endereço da Obra</label>
+                        <input type="text" id="orc-endereco" placeholder="Rua, número, bairro">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Tipo da Obra</label>
+                            <select id="orc-tipo-obra">
+                                <option value="Casa">Casa</option>
+                                <option value="Apartamento">Apartamento</option>
+                                <option value="Comercial">Comercial</option>
+                                <option value="Galpão">Galpão</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Tipo de Pintura</label>
+                            <select id="orc-tipo-pintura">
+                                <option value="Interna">Interna</option>
+                                <option value="Externa">Externa</option>
+                                <option value="Completa">Completa</option>
+                                <option value="Repintura">Repintura</option>
+                                <option value="Primeira Pintura">Primeira Pintura</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AMBIENTES -->
+                <div class="card-section">
+                    <h3>Ambientes / Mão de Obra</h3>
+                    <div id="lista-ambientes"></div>
+                    <button type="button" class="btn btn-secondary" onclick="adicionarAmbienteUI()">
+                        <i class="fa-solid fa-plus"></i> Adicionar Ambiente
+                    </button>
+                </div>
+
+                <!-- MATERIAIS -->
+                <div class="card-section">
+                    <h3>Materiais (Opcional)</h3>
+                    <div id="lista-materiais"></div>
+                    <button type="button" class="btn btn-secondary" onclick="adicionarMaterialUI()">
+                        <i class="fa-solid fa-plus"></i> Adicionar Material
+                    </button>
+                </div>
+
+                <!-- CUSTOS EXTRAS -->
+                <div class="card-section">
+                    <h3>Custos Extras</h3>
+                    <div class="form-row">
+                        <div class="form-group"><label>Transporte (R$)</label><input type="number" step="0.01" id="custo-transporte" class="calc-trigger" value="0"></div>
+                        <div class="form-group"><label>Alimentação (R$)</label><input type="number" step="0.01" id="custo-alimentacao" class="calc-trigger" value="0"></div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Hospedagem (R$)</label><input type="number" step="0.01" id="custo-hospedagem" class="calc-trigger" value="0"></div>
+                        <div class="form-group"><label>Andaime/Equip (R$)</label><input type="number" step="0.01" id="custo-equipamentos" class="calc-trigger" value="0"></div>
+                    </div>
+                </div>
+
+                <!-- PAGAMENTO E DESCONTO -->
+                <div class="card-section">
+                    <h3>Pagamento & Ajustes</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Tipo Desconto</label>
+                            <select id="desconto-tipo" onchange="calcularTotais()">
+                                <option value="R$">Valor (R$)</option>
+                                <option value="%">Porcentagem (%)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Valor Desconto</label>
+                            <input type="number" step="0.01" id="desconto-valor" value="0" oninput="calcularTotais()">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Forma de Pagamento</label>
+                            <select id="orc-pagamento" onchange="toggleParcelas(this.value)">
+                                <option value="PIX">PIX</option>
+                                <option value="Dinheiro">Dinheiro</option>
+                                <option value="Cartão de Débito">Cartão de Débito</option>
+                                <option value="Cartão de Crédito">Cartão de Crédito</option>
+                                <option value="Transferência">Transferência</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="group-parcelas" style="display:none;">
+                            <label>Parcelas</label>
+                            <input type="number" id="orc-parcelas" value="1" min="1" max="12" oninput="calcularTotais()">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RESUMO -->
+                <div class="card-section summary-box">
+                    <h3>Resumo Financeiro</h3>
+                    <p>Área Total: <strong><span id="res-area">0.00</span> m²</strong></p>
+                    <p>Mão de Obra: <strong>R$ <span id="res-maodeobra">0.00</span></strong></p>
+                    <p>Materiais: <strong>R$ <span id="res-materiais">0.00</span></strong></p>
+                    <p>Custos Extras: <strong>R$ <span id="res-extras">0.00</span></strong></p>
+                    <p>Desconto: <strong>- R$ <span id="res-desconto">0.00</span></strong></p>
+                    <hr>
+                    <h4>Valor Final: <span class="highlight-price">R$ <span id="res-total">0.00</span></span></h4>
+                    <p id="res-parcelamento-info" class="parcelas-txt"></p>
+                </div>
+
+                <!-- ASSINATURAS (CANVAS) -->
+                <div class="card-section">
+                    <h3>Assinaturas Digitais</h3>
+                    <div class="signature-container">
+                        <label>Assinatura do Cliente</label>
+                        <canvas id="canvas-cliente" class="sig-canvas"></canvas>
+                        <button type="button" class="btn-small" onclick="limparCanvas('canvas-cliente')">Limpar</button>
+                    </div>
+                    <div class="signature-container">
+                        <label>Assinatura da Empresa</label>
+                        <canvas id="canvas-empresa" class="sig-canvas"></canvas>
+                        <button type="button" class="btn-small" onclick="limparCanvas('canvas-empresa')">Limpar</button>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Salvar Orçamento</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- 3. CLIENTES -->
+        <section id="tab-clientes" class="tab-content">
+            <h2>Cadastro de Clientes</h2>
+            <button class="btn btn-primary" onclick="abrirModalCliente()"><i class="fa-solid fa-user-plus"></i> Novo Cliente</button>
+            <div class="search-box">
+                <input type="text" id="search-cliente" placeholder="Buscar cliente por nome ou telefone..." oninput="renderizarClientes()">
+            </div>
+            <div id="lista-clientes-cards" class="cards-grid"></div>
+        </section>
+
+        <!-- 4. LISTA DE ORÇAMENTOS -->
+        <section id="tab-orcamentos" class="tab-content">
+            <h2>Orçamentos Salvos</h2>
+            <div class="search-box">
+                <input type="text" id="search-orcamento" placeholder="Buscar orçamento por cliente ou número..." oninput="renderizarOrcamentos()">
+            </div>
+            <div id="lista-orcamentos-cards" class="cards-grid"></div>
+        </section>
+
+        <!-- 5. AGENDA -->
+        <section id="tab-agenda" class="tab-content">
+            <h2>Agenda de Obras</h2>
+            <button class="btn btn-primary" onclick="abrirModalAgenda()"><i class="fa-solid fa-calendar-plus"></i> Agendar Obra</button>
+            <div id="lista-agenda-cards" class="cards-grid"></div>
+        </section>
+
+        <!-- 6. RELATÓRIOS -->
+        <section id="tab-relatorios" class="tab-content">
+            <h2>Relatórios & Desempenho</h2>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-title">Total de Orçamentos</span>
+                    <span class="stat-value" id="stat-total-qtd">0</span>
+                </div>
+                <div class="stat-card approved">
+                    <span class="stat-title">Aprovados</span>
+                    <span class="stat-value" id="stat-aprovados-qtd">0</span>
+                </div>
+                <div class="stat-card warning">
+                    <span class="stat-title">Em Análise</span>
+                    <span class="stat-value" id="stat-analise-qtd">0</span>
+                </div>
+                <div class="stat-card danger">
+                    <span class="stat-title">Cancelados/Recusados</span>
+                    <span class="stat-value" id="stat-recusados-qtd">0</span>
+                </div>
+            </div>
+            <div class="card-section">
+                <h3>Faturamento Estimado</h3>
+                <p>Valor Total Vendido (Aprovado): <strong class="highlight-price">R$ <span id="stat-faturamento">0.00</span></strong></p>
+            </div>
+        </section>
+
+        <!-- 7. CONFIGURAÇÕES -->
+        <section id="tab-configuracoes" class="tab-content">
+            <h2>Configurações do Sistema</h2>
+            <form id="form-empresa" onsubmit="salvarEmpresa(event)">
+                <div class="card-section">
+                    <h3>Dados da Empresa</h3>
+                    <div class="form-group">
+                        <label>Logo (Upload Image)</label>
+                        <input type="file" id="emp-logo" accept="image/*" onchange="carregarLogoEmpresa(event)">
+                        <img id="preview-logo" src="" alt="Logo Empresa" style="display:none; max-height:80px; margin-top:10px;">
+                    </div>
+                    <div class="form-group"><label>Nome da Empresa</label><input type="text" id="emp-nome" required></div>
+                    <div class="form-group"><label>Responsável</label><input type="text" id="emp-responsavel"></div>
+                    <div class="form-row">
+                        <div class="form-group"><label>CPF / CNPJ</label><input type="text" id="emp-doc"></div>
+                        <div class="form-group"><label>Telefone / WhatsApp</label><input type="text" id="emp-phone"></div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label>E-mail</label><input type="email" id="emp-email"></div>
+                        <div class="form-group"><label>Chave PIX</label><input type="text" id="emp-pix"></div>
+                    </div>
+                    <div class="form-group"><label>Endereço Completo</label><input type="text" id="emp-endereco"></div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Valor Padrão m² (R$)</label><input type="number" step="0.01" id="emp-vlr-m2" value="20.00"></div>
+                        <div class="form-group"><label>Garantia Padrão</label><input type="text" id="emp-garantia" value="90 dias"></div>
+                    </div>
+                    <div class="form-group"><label>Observações Padrão no PDF</label><textarea id="emp-obs" rows="3"></textarea></div>
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Salvar Empresa</button>
+                </div>
+            </form>
+
+            <div class="card-section">
+                <h3>Backup dos Dados</h3>
+                <button class="btn btn-secondary" onclick="exportarBackup()"><i class="fa-solid fa-download"></i> Baixar Backup (JSON)</button>
+                <input type="file" id="import-file" style="display:none" onchange="importarBackup(event)">
+                <button class="btn btn-secondary" onclick="document.getElementById('import-file').click()"><i class="fa-solid fa-upload"></i> Restaurar Backup</button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL CLIENTE -->
+    <div id="modal-cliente" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="fecharModal('modal-cliente')">&times;</span>
+            <h3 id="modal-cliente-title">Cadastrar Cliente</h3>
+            <form id="form-cliente-modal" onsubmit="salvarClienteModal(event)">
+                <input type="hidden" id="cli-id">
+                <div class="form-group"><label>Nome*</label><input type="text" id="cli-nome" required></div>
+                <div class="form-row">
+                    <div class="form-group"><label>Telefone / WhatsApp*</label><input type="text" id="cli-phone" required></div>
+                    <div class="form-group"><label>CPF</label><input type="text" id="cli-cpf"></div>
+                </div>
+                <div class="form-group"><label>E-mail</label><input type="email" id="cli-email"></div>
+                <div class="form-group"><label>Endereço</label><input type="text" id="cli-endereco"></div>
+                <div class="form-row">
+                    <div class="form-group"><label>Bairro</label><input type="text" id="cli-bairro"></div>
+                    <div class="form-group"><label>Cidade/UF</label><input type="text" id="cli-cidade"></div>
+                </div>
+                <div class="form-group"><label>Observações</label><textarea id="cli-obs" rows="2"></textarea></div>
+                <button type="submit" class="btn btn-primary">Salvar Cliente</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL VISUALIZAÇÃO E PDF -->
+    <div id="modal-pdf" class="modal">
+        <div class="modal-content large">
+            <span class="close-modal" onclick="fecharModal('modal-pdf')">&times;</span>
+            <div class="modal-actions">
+                <button class="btn btn-whatsapp" onclick="compartilharWhatsApp()"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
+                <button class="btn btn-primary" onclick="gerarPDF()"><i class="fa-solid fa-file-pdf"></i> Baixar PDF</button>
+            </div>
+            <!-- Área pré-renderizada para o PDF -->
+            <div id="pdf-template" class="pdf-container"></div>
+        </div>
+    </div>
+
+    <script src="js/storage.js"></script>
+    <script src="js/clientes.js"></script>
+    <script src="js/orcamentos.js"></script>
+    <script src="js/agenda.js"></script>
+    <script src="js/relatorios.js"></script>
+    <script src="js/pdf.js"></script>
+    <script src="js/app.js"></script>
+
+    <!-- Registro de Service Worker para 
